@@ -1,3 +1,4 @@
+import math
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -95,7 +96,7 @@ def add_new_item():
         )
         return
 
-    if price < 0:
+    if not math.isfinite(price) or price < 0:
         messagebox.showerror(
             "Input Error",
             "Price cannot be negative."
@@ -260,7 +261,7 @@ def edit_selected_item():
             )
             return
 
-        if new_price < 0:
+        if not math.isfinite(new_price) or new_price < 0:
             messagebox.showerror(
                 "Input Error",
                 "Price cannot be negative.",
@@ -290,9 +291,14 @@ def edit_selected_item():
 
 
 def close_application():
-    save_list(shopping_list)
-    root.destroy()
-
+    if save_list(shopping_list):
+        root.destroy()
+    else:
+        messagebox.showerror(
+            "Save Error",
+            "Could not save the shopping list. "
+            "Please check file permissions and try again."
+        )
 
 def main():
     global shopping_list, root
