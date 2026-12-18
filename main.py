@@ -1,4 +1,6 @@
 import tkinter as tk
+from tkinter import messagebox
+
 
 from shopping_list import (
     add_item,
@@ -32,12 +34,43 @@ def refresh_list():
         text=f"Estimated Total: ${calculate_total(shopping_list):.2f}"
     )
 
-
 def add_new_item():
-    name = name_entry.get()
-    quantity = int(quantity_entry.get())
-    category = category_entry.get()
-    price = float(price_entry.get())
+    name = name_entry.get().strip()
+    quantity_text = quantity_entry.get().strip()
+    category = category_entry.get().strip()
+    price_text = price_entry.get().strip()
+
+    if not name or not quantity_text or not category or not price_text:
+        messagebox.showerror(
+            "Input Error",
+            "Please fill in all fields."
+        )
+        return
+
+    try:
+        quantity = int(quantity_text)
+        price = float(price_text)
+
+    except ValueError:
+        messagebox.showerror(
+            "Input Error",
+            "Quantity must be a whole number and price must be numeric."
+        )
+        return
+
+    if quantity <= 0:
+        messagebox.showerror(
+            "Input Error",
+            "Quantity must be greater than zero."
+        )
+        return
+
+    if price < 0:
+        messagebox.showerror(
+            "Input Error",
+            "Price cannot be negative."
+        )
+        return
 
     add_item(shopping_list, name, quantity, category, price)
 
@@ -48,24 +81,42 @@ def add_new_item():
     category_entry.delete(0, tk.END)
     price_entry.delete(0, tk.END)
 
-
 def delete_item():
     selected = item_list.curselection()
 
-    if selected:
-        index = selected[0]
-        shopping_list.pop(index)
-        refresh_list()
+    if not selected:
+        messagebox.showwarning(
+            "Selection Error",
+            "Please select an item to remove."
+        )
+        return
 
+    index = selected[0]
+    shopping_list.pop(index)
 
+    refresh_list()
 def purchase_item():
     selected = item_list.curselection()
 
-    if selected:
-        index = selected[0]
-        shopping_list[index]["purchased"] = True
-        refresh_list()
+    if not selected:
+        messagebox.showwarning(
+            "Selection Error",
+            "Please select an item."
+        )
+        return
 
+    index = selected[0]
+
+    if shopping_list[index]["purchased"]:
+        messagebox.showinfo(
+            "Information",
+            "This item is already marked as purchased."
+        )
+        return
+
+    shopping_list[index]["purchased"] = True
+
+    refresh_list()
 
 def main():
     global shopping_list
