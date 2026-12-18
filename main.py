@@ -1,7 +1,10 @@
 import math
+import json
 
 import tkinter as tk
 from tkinter import messagebox, ttk
+
+from pathlib import Path
 
 from shopping_list import add_item, calculate_total
 from storage import save_list, load_list
@@ -9,7 +12,40 @@ from storage import save_list, load_list
 
 shopping_list = []
 
+skip_delete_confirmation = False
 
+SETTINGS_FILE = Path(__file__).with_name("settings.json")
+
+
+def load_settings():
+    try:
+        with open(SETTINGS_FILE, "r") as file:
+            settings = json.load(file)
+
+        if not isinstance(settings, dict):
+            return False
+
+        return settings.get("skip_delete_confirmation") is True
+
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return False
+
+
+def save_settings(skip_confirmation):
+    settings = {
+        "skip_delete_confirmation": skip_confirmation
+    }
+
+    try:
+        with open(SETTINGS_FILE, "w") as file:
+            json.dump(settings, file, indent=4)
+
+        return True
+
+    except OSError:
+        return False
+
+    
 def refresh_list():
     for item in shopping_list:
         if "status" not in item:
@@ -142,10 +178,87 @@ def change_status(new_status):
         item_list.selection_set(str(index))
 
 
+def confirm_delete(item_name):
+    global skip_delete_confirmation
+
+    if skip_delete_confirmation:
+        return True
+
+    dialog = tk.Toplevel(root)
+    dialog.title("Confirm Deletion")
+    dialog.geometry("370x180")
+    dialog.resizable(False, False)
+    dialog.transient(root)
+    dialog.grab_set()
+
+    result = {"confirmed": False}
+
+    tk.Label(
+        dialog,
+        text=f"Are you sure you want to remove '{item_name}'?",
+        font=("Arial", 10),
+        wraplength=330
+    ).pack(pady=(20, 12))
+
+    dont_ask_var = tk.BooleanVar(value=False)
+
+    ttk.Checkbutton(
+        dialog,
+        text="Don't ask me again",
+        variable=dont_ask_var
+    ).pack(pady=5)
+
+    button_frame = tk.Frame(dialog)
+    button_frame.pack(pady=12)
+
+    def confirm():
+        result["confirmed"] = True
+
+        if dont_ask_var.get():
+            if save_settings(True):
+                skip_delete_confirmation = True
+            else:
+                messagebox.showwarning(
+                    "Settings Error",
+                    "Could not save this preference.",
+                    parent=dialog
+                )
+
+        dialog.destroy()
+
+    def cancel():
+        dialog.destroy()
+
+    ttk.Button(
+        button_frame,
+        text="Delete",
+        command=confirm,
+        width=12
+    ).pack(side=tk.LEFT, padx=5)
+
+    ttk.Button(
+        button_frame,
+        text="Cancel",
+        command=cancel,
+        width=12
+    ).pack(side=tk.LEFT, padx=5)
+
+    dialog.protocol("WM_DELETE_WINDOW", cancel)
+
+    dialog.wait_window()
+
+    return result["confirmed"]
+
+
 def delete_item():
     index = get_selected_index()
 
     if index is None:
+        return
+
+    item_name = shopping_list[index]["name"]
+
+    if not confirm_delete(item_name):
         return
 
     shopping_list.pop(index)
@@ -300,13 +413,17 @@ def close_application():
             "Please check file permissions and try again."
         )
 
+
 def main():
     global shopping_list, root
     global name_entry, quantity_entry, category_dropdown, price_entry
     global item_list, total_label
     global category_filter, status_filter
+    global skip_delete_confirmation
 
     shopping_list = load_list()
+
+    skip_delete_confirmation = load_settings()
 
     root = tk.Tk()
     root.title("Shopping List Manager")
@@ -606,6 +723,12 @@ def main():
         font=("Arial", 17, "bold")
     )
     total_label.pack()
+
+    # Keyboard shortcuts
+
+    price_entry.bind("<Return>", lambda event: add_new_item())
+    item_list.bind("<Delete>", lambda event: delete_item())
+    root.bind_all("<Control-e>", lambda event: edit_selected_item())
 
     refresh_list()
 
