@@ -457,7 +457,7 @@ The following diagram illustrates the relationship between the main components:
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/shopping-list-manager.git
+git clone https://github.com/kian3158/shopping-list-manager.git
 ```
 
 ### Navigate to the Project Directory
