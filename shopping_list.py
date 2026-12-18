@@ -1,18 +1,17 @@
-def create_item(name, quantity, category):
+def create_item(name, quantity, category, price=0):
     item = {
         "name": name,
         "quantity": quantity,
         "category": category,
-        "purchased": False
+        "purchased": False,
+        "price": price
     }
 
     return item
 
-
-def add_item(shopping_list, name, quantity, category):
-    item = create_item(name, quantity, category)
+def add_item(shopping_list, name, quantity, category, price=0):
+    item = create_item(name, quantity, category, price)
     shopping_list.append(item)
-
 
 def remove_item(shopping_list, item_name):
     for item in shopping_list:
@@ -23,16 +22,17 @@ def remove_item(shopping_list, item_name):
     return False
 
 
-def edit_item(shopping_list, item_name, new_name, new_quantity, new_category):
+def edit_item(shopping_list, item_name, new_name, new_quantity,
+              new_category, new_price=0):
     for item in shopping_list:
         if item["name"].lower() == item_name.lower():
             item["name"] = new_name
             item["quantity"] = new_quantity
             item["category"] = new_category
+            item["price"] = new_price
             return True
 
     return False
-
 def display_items(shopping_list):
     if not shopping_list:
         print("Your shopping list is empty.")
@@ -48,6 +48,8 @@ def display_items(shopping_list):
         print(f"   Quantity: {item['quantity']}")
         print(f"   Category: {item['category']}")
         print(f"   Status: {status}")
+        print(f"Price per unit: {item['price']}")
+        print(f"Total price: {item['price'] * item['quantity']}")
         print("-" * 40)
 
 def mark_as_purchased(shopping_list, item_name):
@@ -84,3 +86,12 @@ def filter_by_category(shopping_list, category):
             filtered_items.append(item)
 
     return filtered_items
+
+
+def calculate_total(shopping_list):
+    total = 0
+
+    for item in shopping_list:
+        total += item["price"] * item["quantity"]
+
+    return total
