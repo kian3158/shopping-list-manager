@@ -129,6 +129,142 @@ def delete_item():
     refresh_list()
 
 
+def edit_selected_item():
+    index = get_selected_index()
+
+    if index is None:
+        return
+
+    item = shopping_list[index]
+
+    edit_window = tk.Toplevel(root)
+    edit_window.title("Edit Item")
+    edit_window.geometry("400x320")
+    edit_window.resizable(False, False)
+    edit_window.transient(root)
+    edit_window.grab_set()
+
+    frame = tk.Frame(edit_window, padx=20, pady=20)
+    frame.pack(fill=tk.BOTH, expand=True)
+
+    tk.Label(
+        frame,
+        text="Edit Item Details",
+        font=("Arial", 15, "bold")
+    ).grid(row=0, column=0, columnspan=2, pady=(0, 15))
+
+    # Item name
+    tk.Label(frame, text="Item Name").grid(
+        row=1, column=0, sticky="w", pady=5
+    )
+
+    edit_name = ttk.Entry(frame, width=25)
+    edit_name.grid(row=1, column=1, pady=5)
+    edit_name.insert(0, item["name"])
+
+    # Quantity
+    tk.Label(frame, text="Quantity").grid(
+        row=2, column=0, sticky="w", pady=5
+    )
+
+    edit_quantity = ttk.Entry(frame, width=25)
+    edit_quantity.grid(row=2, column=1, pady=5)
+    edit_quantity.insert(0, str(item["quantity"]))
+
+    # Category
+    tk.Label(frame, text="Category").grid(
+        row=3, column=0, sticky="w", pady=5
+    )
+
+    categories = [
+        "Food",
+        "Drinks",
+        "Dairy",
+        "Bakery",
+        "Household",
+        "Personal Care",
+        "Other"
+    ]
+
+    edit_category = ttk.Combobox(
+        frame,
+        values=categories,
+        width=22,
+        state="readonly"
+    )
+    edit_category.grid(row=3, column=1, pady=5)
+    edit_category.set(item["category"])
+
+    # Price
+    tk.Label(frame, text="Unit Price").grid(
+        row=4, column=0, sticky="w", pady=5
+    )
+
+    edit_price = ttk.Entry(frame, width=25)
+    edit_price.grid(row=4, column=1, pady=5)
+    edit_price.insert(0, str(item.get("price", 0)))
+
+    def save_changes():
+        new_name = edit_name.get().strip()
+        quantity_text = edit_quantity.get().strip()
+        new_category = edit_category.get()
+        price_text = edit_price.get().strip()
+
+        if not new_name or not quantity_text or not new_category or not price_text:
+            messagebox.showerror(
+                "Input Error",
+                "Please fill in all fields.",
+                parent=edit_window
+            )
+            return
+
+        try:
+            new_quantity = int(quantity_text)
+            new_price = float(price_text)
+
+        except ValueError:
+            messagebox.showerror(
+                "Input Error",
+                "Quantity must be a whole number and price must be numeric.",
+                parent=edit_window
+            )
+            return
+
+        if new_quantity <= 0:
+            messagebox.showerror(
+                "Input Error",
+                "Quantity must be greater than zero.",
+                parent=edit_window
+            )
+            return
+
+        if new_price < 0:
+            messagebox.showerror(
+                "Input Error",
+                "Price cannot be negative.",
+                parent=edit_window
+            )
+            return
+
+        item["name"] = new_name
+        item["quantity"] = new_quantity
+        item["category"] = new_category
+        item["price"] = new_price
+
+        refresh_list()
+        item_list.selection_set(str(index))
+
+        edit_window.destroy()
+
+    ttk.Button(
+        frame,
+        text="Save Changes",
+        command=save_changes
+    ).grid(row=5, column=0, columnspan=2, pady=20)
+
+    edit_name.focus()
+
+
 def close_application():
     save_list(shopping_list)
     root.destroy()
@@ -259,6 +395,13 @@ def main():
         main_actions,
         text="+ Add Item",
         command=add_new_item,
+        width=22
+    ).pack(side=tk.LEFT, padx=6)
+
+    ttk.Button(
+        main_actions,
+        text="Edit Selected",
+        command=edit_selected_item,
         width=22
     ).pack(side=tk.LEFT, padx=6)
 
