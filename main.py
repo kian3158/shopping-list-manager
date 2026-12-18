@@ -2,11 +2,7 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from shopping_list import (
-    add_item,
-    calculate_total
-)
-
+from shopping_list import add_item, calculate_total
 from storage import save_list, load_list
 
 
@@ -14,22 +10,34 @@ shopping_list = []
 
 
 def refresh_list():
-    item_list.delete(0, tk.END)
+    for row in item_list.get_children():
+        item_list.delete(row)
 
-    for item in shopping_list:
-        if item["purchased"]:
-            status = "[✓ Purchased]"
-        else:
-            status = "[  To buy  ]"
+    for index, item in enumerate(shopping_list):
+        if "status" not in item:
+            item["status"] = (
+                "Purchased" if item.get("purchased", False) else "To Buy"
+            )
 
-        text = (
-            f"{status}  {item['name']} - "
-            f"Qty: {item['quantity']} - "
-            f"{item['category']} - "
-            f"${item['price'] * item['quantity']:.2f}"
+        item["purchased"] = item["status"] == "Purchased"
+
+        price = item.get("price", 0)
+        item_total = price * item["quantity"]
+
+        item_list.insert(
+            "",
+            tk.END,
+            iid=str(index),
+            values=(
+                item["name"],
+                item["quantity"],
+                item["category"],
+                f"${price:.2f}",
+                f"${item_total:.2f}",
+                item["status"]
+            ),
+            tags=(item["status"],)
         )
-
-        item_list.insert(tk.END, text)
 
     total_label.config(
         text=f"Estimated Total: ${calculate_total(shopping_list):.2f}"
@@ -82,39 +90,43 @@ def add_new_item():
     quantity_entry.delete(0, tk.END)
     price_entry.delete(0, tk.END)
 
+    name_entry.focus()
+
+
+def get_selected_index():
+    selected = item_list.selection()
+
+    if not selected:
+        messagebox.showwarning(
+            "Selection Error",
+            "Please select an item first."
+        )
+        return None
+
+    return int(selected[0])
+
+
+def change_status(new_status):
+    index = get_selected_index()
+
+    if index is None:
+        return
+
+    shopping_list[index]["status"] = new_status
+    shopping_list[index]["purchased"] = new_status == "Purchased"
+
+    refresh_list()
+    item_list.selection_set(str(index))
+
 
 def delete_item():
-    selected = item_list.curselection()
+    index = get_selected_index()
 
-    if not selected:
-        messagebox.showwarning(
-            "Selection Error",
-            "Please select an item to remove."
-        )
+    if index is None:
         return
 
-    index = selected[0]
     shopping_list.pop(index)
-
     refresh_list()
-
-
-def purchase_item():
-    selected = item_list.curselection()
-
-    if not selected:
-        messagebox.showwarning(
-            "Selection Error",
-            "Please select an item."
-        )
-        return
-
-    index = selected[0]
-
-    shopping_list[index]["purchased"] = not shopping_list[index]["purchased"]
-
-    refresh_list()
-    item_list.selection_set(index)
 
 
 def close_application():
@@ -131,30 +143,85 @@ def main():
 
     root = tk.Tk()
     root.title("Shopping List Manager")
-    root.geometry("680x620")
-    root.resizable(False, False)
+    root.geometry("900x700")
+    root.minsize(800, 620)
 
     root.protocol("WM_DELETE_WINDOW", close_application)
 
+    # Styling
+    style = ttk.Style()
+    style.theme_use("clam")
+
+    style.configure(
+        "Treeview",
+        font=("Arial", 10),
+        rowheight=30
+    )
+
+    style.configure(
+        "Treeview.Heading",
+        font=("Arial", 10, "bold"),
+        padding=8
+    )
+
+    style.configure(
+        "TButton",
+        font=("Arial", 10, "bold"),
+        padding=7
+    )
+
+    style.configure(
+        "Purchased.TButton",
+        background="#d9ead3",
+        foreground="#274e13"
+    )
+
+    style.configure(
+        "Won'tBuy.TButton",
+        background="#f4cccc",
+        foreground="#990000"
+    )
+
+    style.configure(
+        "ToBuy.TButton",
+        background="#cfe2f3",
+        foreground="#073763"
+    )
+
+    # Main layout
+    main_frame = tk.Frame(root, padx=20, pady=15)
+    main_frame.pack(fill=tk.BOTH, expand=True)
+
+    main_frame.columnconfigure(0, weight=1)
+    main_frame.rowconfigure(3, weight=1)
+
     # Title
     title_label = tk.Label(
-        root,
+        main_frame,
         text="Shopping List Manager",
-        font=("Arial", 20, "bold")
+        font=("Arial", 22, "bold")
     )
-    title_label.pack(pady=15)
+    title_label.grid(row=0, column=0, pady=(5, 18))
 
     # Input section
-    input_frame = tk.Frame(root)
-    input_frame.pack(pady=10)
+    input_frame = tk.LabelFrame(
+        main_frame,
+        text="Add New Item",
+        font=("Arial", 11, "bold"),
+        padx=10,
+        pady=10
+    )
+    input_frame.grid(row=1, column=0, sticky="ew", pady=5)
 
-    tk.Label(input_frame, text="Item Name").grid(row=0, column=0)
-    tk.Label(input_frame, text="Quantity").grid(row=0, column=1)
-    tk.Label(input_frame, text="Category").grid(row=0, column=2)
-    tk.Label(input_frame, text="Unit Price").grid(row=0, column=3)
+    labels = ["Item Name", "Quantity", "Category", "Unit Price"]
 
-    name_entry = tk.Entry(input_frame, width=15)
-    quantity_entry = tk.Entry(input_frame, width=10)
+    for column, label in enumerate(labels):
+        tk.Label(input_frame, text=label).grid(
+            row=0, column=column, sticky="w", padx=5
+        )
+
+    name_entry = ttk.Entry(input_frame, width=22)
+    quantity_entry = ttk.Entry(input_frame, width=12)
 
     categories = [
         "Food",
@@ -169,62 +236,162 @@ def main():
     category_dropdown = ttk.Combobox(
         input_frame,
         values=categories,
-        width=12,
+        width=16,
         state="readonly"
     )
     category_dropdown.set("Food")
 
-    price_entry = tk.Entry(input_frame, width=10)
+    price_entry = ttk.Entry(input_frame, width=14)
 
-    name_entry.grid(row=1, column=0, padx=3, pady=5)
-    quantity_entry.grid(row=1, column=1, padx=3, pady=5)
-    category_dropdown.grid(row=1, column=2, padx=3, pady=5)
-    price_entry.grid(row=1, column=3, padx=3, pady=5)
+    name_entry.grid(row=1, column=0, padx=5, pady=8)
+    quantity_entry.grid(row=1, column=1, padx=5, pady=8)
+    category_dropdown.grid(row=1, column=2, padx=5, pady=8)
+    price_entry.grid(row=1, column=3, padx=5, pady=8)
 
-    # Add button
-    add_button = tk.Button(
-        root,
-        text="Add Item",
+    for column in range(4):
+        input_frame.columnconfigure(column, weight=1)
+
+    # Add and remove buttons
+    main_actions = tk.Frame(main_frame)
+    main_actions.grid(row=2, column=0, pady=10)
+
+    ttk.Button(
+        main_actions,
+        text="+ Add Item",
         command=add_new_item,
-        width=20
-    )
-    add_button.pack(pady=8)
+        width=22
+    ).pack(side=tk.LEFT, padx=6)
 
-    # Shopping list
-    item_list = tk.Listbox(
-        root,
-        width=80,
-        height=17,
-        font=("Arial", 10),
-        selectmode=tk.SINGLE
-    )
-    item_list.pack(pady=10)
-
-    # Action buttons
-    button_frame = tk.Frame(root)
-    button_frame.pack(pady=5)
-
-    tk.Button(
-        button_frame,
+    ttk.Button(
+        main_actions,
         text="Remove Selected",
         command=delete_item,
-        width=18
-    ).pack(side=tk.LEFT, padx=5)
-
-    tk.Button(
-        button_frame,
-        text="Toggle Purchase Status",
-        command=purchase_item,
         width=22
-    ).pack(side=tk.LEFT, padx=5)
+    ).pack(side=tk.LEFT, padx=6)
 
-    # Total
-    total_label = tk.Label(
-        root,
-        text="Estimated Total: $0.00",
-        font=("Arial", 14, "bold")
+    # Shopping list
+    list_frame = tk.LabelFrame(
+        main_frame,
+        text="Your Shopping List",
+        font=("Arial", 11, "bold"),
+        padx=10,
+        pady=10
     )
-    total_label.pack(pady=15)
+    list_frame.grid(row=3, column=0, sticky="nsew", pady=5)
+
+    list_frame.columnconfigure(0, weight=1)
+    list_frame.rowconfigure(0, weight=1)
+
+    columns = (
+        "name",
+        "quantity",
+        "category",
+        "price",
+        "total",
+        "status"
+    )
+
+    item_list = ttk.Treeview(
+        list_frame,
+        columns=columns,
+        show="headings",
+        selectmode="browse",
+        height=8
+    )
+
+    headings = {
+        "name": "Item Name",
+        "quantity": "Quantity",
+        "category": "Category",
+        "price": "Unit Price",
+        "total": "Total Price",
+        "status": "Status"
+    }
+
+    for column, heading in headings.items():
+        item_list.heading(column, text=heading)
+
+    item_list.column("name", width=190, anchor=tk.W)
+    item_list.column("quantity", width=80, anchor=tk.CENTER)
+    item_list.column("category", width=130, anchor=tk.CENTER)
+    item_list.column("price", width=110, anchor=tk.CENTER)
+    item_list.column("total", width=110, anchor=tk.CENTER)
+    item_list.column("status", width=120, anchor=tk.CENTER)
+
+    # Row colors
+    item_list.tag_configure(
+        "Purchased",
+        background="#d9ead3",
+        foreground="#274e13"
+    )
+
+    item_list.tag_configure(
+        "Won't Buy",
+        background="#f4cccc",
+        foreground="#990000"
+    )
+
+    item_list.tag_configure(
+        "To Buy",
+        background="#cfe2f3",
+        foreground="#073763"
+    )
+
+    scrollbar = ttk.Scrollbar(
+        list_frame,
+        orient=tk.VERTICAL,
+        command=item_list.yview
+    )
+
+    item_list.configure(yscrollcommand=scrollbar.set)
+
+    item_list.grid(row=0, column=0, sticky="nsew")
+    scrollbar.grid(row=0, column=1, sticky="ns")
+
+    # Status buttons
+    status_frame = tk.Frame(main_frame)
+    status_frame.grid(row=4, column=0, sticky="ew", pady=10)
+
+    for column in range(3):
+        status_frame.columnconfigure(column, weight=1)
+
+    ttk.Button(
+        status_frame,
+        text="✓ Purchased",
+        style="Purchased.TButton",
+        command=lambda: change_status("Purchased")
+    ).grid(row=0, column=0, sticky="ew", padx=5)
+
+    ttk.Button(
+        status_frame,
+        text="✕ Won't Buy",
+        style="Won'tBuy.TButton",
+        command=lambda: change_status("Won't Buy")
+    ).grid(row=0, column=1, sticky="ew", padx=5)
+
+    ttk.Button(
+        status_frame,
+        text="↺ To Buy",
+        style="ToBuy.TButton",
+        command=lambda: change_status("To Buy")
+    ).grid(row=0, column=2, sticky="ew", padx=5)
+
+    # Estimated total
+    total_frame = tk.LabelFrame(
+        main_frame,
+        text="Cost Summary",
+        font=("Arial", 10, "bold"),
+        padx=10,
+        pady=8
+    )
+    total_frame.grid(row=5, column=0, sticky="ew", pady=(5, 0))
+
+    total_label = tk.Label(
+        total_frame,
+        text="Estimated Total: $0.00",
+        font=("Arial", 17, "bold")
+    )
+    total_label.pack()
 
     refresh_list()
 

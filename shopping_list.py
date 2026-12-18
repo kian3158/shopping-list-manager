@@ -92,6 +92,7 @@ def calculate_total(shopping_list):
     total = 0
 
     for item in shopping_list:
-        total += item["price"] * item["quantity"]
+        if item.get("status", "To Buy") != "Won't Buy":
+            total += item.get("price", 0) * item["quantity"]
 
     return total
