@@ -65,3 +65,22 @@ def mark_as_unpurchased(shopping_list, item_name):
             return True
 
     return False
+
+def get_categories(shopping_list):
+    categories = []
+
+    for item in shopping_list:
+        if item["category"] not in categories:
+            categories.append(item["category"])
+
+    return categories
+
+
+def filter_by_category(shopping_list, category):
+    filtered_items = []
+
+    for item in shopping_list:
+        if item["category"].lower() == category.lower():
+            filtered_items.append(item)
+
+    return filtered_items
