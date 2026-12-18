@@ -10,16 +10,36 @@ shopping_list = []
 
 
 def refresh_list():
-    for row in item_list.get_children():
-        item_list.delete(row)
-
-    for index, item in enumerate(shopping_list):
+    for item in shopping_list:
         if "status" not in item:
             item["status"] = (
                 "Purchased" if item.get("purchased", False) else "To Buy"
             )
 
         item["purchased"] = item["status"] == "Purchased"
+
+    filter_list()
+
+
+def filter_list():
+    selected_category = category_filter.get()
+    selected_status = status_filter.get()
+
+    for row in item_list.get_children():
+        item_list.delete(row)
+
+    for index, item in enumerate(shopping_list):
+        item_category = item.get("category", "Other")
+        item_status = item.get(
+            "status",
+            "Purchased" if item.get("purchased", False) else "To Buy"
+        )
+
+        if selected_category != "All" and item_category != selected_category:
+            continue
+
+        if selected_status != "All" and item_status != selected_status:
+            continue
 
         price = item.get("price", 0)
         item_total = price * item["quantity"]
@@ -31,12 +51,12 @@ def refresh_list():
             values=(
                 item["name"],
                 item["quantity"],
-                item["category"],
+                item_category,
                 f"${price:.2f}",
                 f"${item_total:.2f}",
-                item["status"]
+                item_status
             ),
-            tags=(item["status"],)
+            tags=(item_status,)
         )
 
     total_label.config(
@@ -116,7 +136,9 @@ def change_status(new_status):
     shopping_list[index]["purchased"] = new_status == "Purchased"
 
     refresh_list()
-    item_list.selection_set(str(index))
+
+    if item_list.exists(str(index)):
+        item_list.selection_set(str(index))
 
 
 def delete_item():
@@ -252,7 +274,9 @@ def edit_selected_item():
         item["price"] = new_price
 
         refresh_list()
-        item_list.selection_set(str(index))
+
+        if item_list.exists(str(index)):
+            item_list.selection_set(str(index))
 
         edit_window.destroy()
 
@@ -274,6 +298,7 @@ def main():
     global shopping_list, root
     global name_entry, quantity_entry, category_dropdown, price_entry
     global item_list, total_label
+    global category_filter, status_filter
 
     shopping_list = load_list()
 
@@ -329,7 +354,7 @@ def main():
     main_frame.pack(fill=tk.BOTH, expand=True)
 
     main_frame.columnconfigure(0, weight=1)
-    main_frame.rowconfigure(3, weight=1)
+    main_frame.rowconfigure(4, weight=1)
 
     # Title
     title_label = tk.Label(
@@ -387,7 +412,7 @@ def main():
     for column in range(4):
         input_frame.columnconfigure(column, weight=1)
 
-    # Add and remove buttons
+    # Add, edit and remove buttons
     main_actions = tk.Frame(main_frame)
     main_actions.grid(row=2, column=0, pady=10)
 
@@ -412,6 +437,46 @@ def main():
         width=22
     ).pack(side=tk.LEFT, padx=6)
 
+    # Filter section
+    filter_frame = tk.LabelFrame(
+        main_frame,
+        text="Filter Shopping List",
+        font=("Arial", 10, "bold"),
+        padx=10,
+        pady=8
+    )
+    filter_frame.grid(row=3, column=0, sticky="ew", pady=5)
+
+    tk.Label(
+        filter_frame,
+        text="Category:"
+    ).pack(side=tk.LEFT, padx=(5, 8))
+
+    category_filter = ttk.Combobox(
+        filter_frame,
+        values=["All"] + categories,
+        width=18,
+        state="readonly"
+    )
+    category_filter.set("All")
+    category_filter.pack(side=tk.LEFT, padx=5)
+    category_filter.bind("<<ComboboxSelected>>", lambda event: filter_list())
+
+    tk.Label(
+        filter_frame,
+        text="Status:"
+    ).pack(side=tk.LEFT, padx=(20, 8))
+
+    status_filter = ttk.Combobox(
+        filter_frame,
+        values=["All", "To Buy", "Purchased", "Won't Buy"],
+        width=18,
+        state="readonly"
+    )
+    status_filter.set("All")
+    status_filter.pack(side=tk.LEFT, padx=5)
+    status_filter.bind("<<ComboboxSelected>>", lambda event: filter_list())
+
     # Shopping list
     list_frame = tk.LabelFrame(
         main_frame,
@@ -420,7 +485,7 @@ def main():
         padx=10,
         pady=10
     )
-    list_frame.grid(row=3, column=0, sticky="nsew", pady=5)
+    list_frame.grid(row=4, column=0, sticky="nsew", pady=5)
 
     list_frame.columnconfigure(0, weight=1)
     list_frame.rowconfigure(0, weight=1)
@@ -493,7 +558,7 @@ def main():
 
     # Status buttons
     status_frame = tk.Frame(main_frame)
-    status_frame.grid(row=4, column=0, sticky="ew", pady=10)
+    status_frame.grid(row=5, column=0, sticky="ew", pady=10)
 
     for column in range(3):
         status_frame.columnconfigure(column, weight=1)
@@ -527,7 +592,7 @@ def main():
         padx=10,
         pady=8
     )
-    total_frame.grid(row=5, column=0, sticky="ew", pady=(5, 0))
+    total_frame.grid(row=6, column=0, sticky="ew", pady=(5, 0))
 
     total_label = tk.Label(
         total_frame,
