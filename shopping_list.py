@@ -32,3 +32,20 @@ def edit_item(shopping_list, item_name, new_name, new_quantity, new_category):
             return True
 
     return False
+
+def display_items(shopping_list):
+    if not shopping_list:
+        print("Your shopping list is empty.")
+        return
+
+    print("\nShopping List")
+    print("-" * 40)
+
+    for index, item in enumerate(shopping_list, start=1):
+        status = "Purchased" if item["purchased"] else "Not purchased"
+
+        print(f"{index}. {item['name']}")
+        print(f"   Quantity: {item['quantity']}")
+        print(f"   Category: {item['category']}")
+        print(f"   Status: {status}")
+        print("-" * 40)
