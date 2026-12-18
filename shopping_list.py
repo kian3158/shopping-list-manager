@@ -49,3 +49,19 @@ def display_items(shopping_list):
         print(f"   Category: {item['category']}")
         print(f"   Status: {status}")
         print("-" * 40)
+
+def mark_as_purchased(shopping_list, item_name):
+    for item in shopping_list:
+        if item["name"].lower() == item_name.lower():
+            item["purchased"] = True
+            return True
+
+    return False
+
+def mark_as_unpurchased(shopping_list, item_name):
+    for item in shopping_list:
+        if item["name"].lower() == item_name.lower():
+            item["purchased"] = False
+            return True
+
+    return False
